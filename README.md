@@ -24,7 +24,8 @@ Android 8.0 or newer on a 64-bit ARM phone.
    several languages.
 3. Switch to "TinyASR Voice" from your keyboard, speak, and tap the bubble.
 
-The text appears after you stop. A recording is limited to two minutes.
+The text appears after you stop. There is no length limit: long dictations are
+recognized in pieces, split at pauses, while you keep speaking.
 
 ## Building
 

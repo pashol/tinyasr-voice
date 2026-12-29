@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -50,7 +51,14 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
   private lateinit var transcriber: Transcriber
   private var recorder: Recorder? = null
   /** Incremented to discard the results of earlier recordings. */
-  private var generation = 0
+  @Volatile private var generation = 0
+
+  /** Text recognized so far. Only used on the worker thread. */
+  private class Dictation {
+    val text = StringBuilder()
+    var error: String? = null
+  }
+  private var dictation = Dictation()
 
   private var phase by mutableStateOf(Phase.Idle)
   private var level by mutableFloatStateOf(0f)
@@ -116,11 +124,14 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
       return
     }
     val current = generation
+    val target = Dictation()
+    dictation = target
+    val languages = candidates()
     try {
       recorder = Recorder(
         // Speech RMS is small, the square root makes quiet voices visible.
         { rms -> main.post { if (current == generation) level = sqrt(rms * 6f).coerceAtMost(1f) } },
-        { main.post { if (current == generation) finish() } })
+        { segment -> recognize(current, segment, languages, target) })
       phase = Phase.Listening
     } catch (e: RuntimeException) {
       phase = Phase.Idle
@@ -141,23 +152,43 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 
+  /** Queues a piece of audio, segments are recognized in order. */
+  private fun recognize(current: Int, pcm: FloatArray, languages: List<String>, target: Dictation) {
+    worker.execute {
+      if (current != generation || pcm.isEmpty()) return@execute
+      try {
+        val part = transcriber.run(pcm, languages)
+        if (part.isEmpty()) return@execute
+        // No space between Chinese or Japanese characters.
+        if (target.text.isNotEmpty() && !(isCjk(target.text.last()) && isCjk(part.first())))
+          target.text.append(' ')
+        target.text.append(part)
+      } catch (e: Exception) {
+        target.error = e.message
+      }
+    }
+  }
+
+  private fun isCjk(c: Char) = c in '\u3000'..'\u9fff' || c in '\uff00'..'\uffef'
+
   private fun finish() {
     val pcm = recorder?.stop() ?: return
     recorder = null
     phase = Phase.Transcribing
     val current = generation
-    val languages = candidates()
+    val target = dictation
+    recognize(current, pcm, candidates(), target)
     worker.execute {
-      try {
-        val text = transcriber.run(pcm, languages)
-        main.post { insert(current, text) }
-      } catch (e: Exception) {
-        main.post {
-          if (current == generation) {
-            phase = Phase.Idle
-            message = e.message
-          }
-        }
+      val text = target.text.toString()
+      val error = target.error
+      main.post {
+        if (current != generation) return@post
+        // Keep what was recognized even if a segment failed.
+        if (text.isEmpty() && error != null) {
+          phase = Phase.Idle
+          message = error
+        } else
+          insert(current, text)
       }
     }
   }
@@ -201,6 +232,9 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
   @Composable
   private fun Panel() {
     val languages = Store.enabled.sorted()
+    // The screen timing out would end a long dictation.
+    val view = LocalView.current
+    SideEffect { view.keepScreenOn = phase == Phase.Listening || phase == Phase.Transcribing }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
       Column(
         Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),

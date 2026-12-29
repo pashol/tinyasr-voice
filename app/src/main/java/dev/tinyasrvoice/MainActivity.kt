@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
+import android.text.BidiFormatter
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -164,10 +165,12 @@ private fun Header(text: String) {
 private fun LanguageRow(code: String, name: String, installed: Boolean, action: () -> Unit) {
   val context = LocalContext.current
   val percent = Store.progress[code]
+  // Keeps right-to-left names from reordering the text around them.
+  val native = BidiFormatter.getInstance().unicodeWrap(nativeName(code))
   val info =
-    if (installed) nativeName(code)
-    else if (Store.pack(code) != null) stringResource(R.string.no_download, nativeName(code))
-    else stringResource(R.string.size, nativeName(code),
+    if (installed) native
+    else if (Store.pack(code) != null) stringResource(R.string.no_download, native)
+    else stringResource(R.string.size, native,
       (Catalog.packsFor(code).first().size + 500_000) / 1_000_000)
   Surface(
     color = if (installed) MaterialTheme.colorScheme.secondaryContainer
