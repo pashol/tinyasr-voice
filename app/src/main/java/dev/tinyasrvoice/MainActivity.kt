@@ -26,6 +26,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
@@ -138,6 +144,7 @@ private fun Screen() {
       items(others, key = { it }) { code ->
         LanguageRow(code, names.getValue(code), installed = false) { Store.add(code) }
       }
+      item(key = "about") { About() }
     }
   }
 
@@ -158,6 +165,32 @@ private fun Screen() {
 }
 
 private val CircleShapeFull = androidx.compose.foundation.shape.CircleShape
+
+/** Version and links, at the end of the list. */
+@Composable
+private fun About() {
+  val context = LocalContext.current
+  val version = remember {
+    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+  }
+  val link = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
+  val donate = stringResource(R.string.donate)
+  Text(
+    buildAnnotatedString {
+      fun link(label: String, url: String) =
+        withLink(LinkAnnotation.Url(url, link)) { append(label) }
+      append("v$version — by ")
+      link("pashol", "https://github.com/pashol")
+      append(" • ")
+      link("GitHub", "https://github.com/pashol/tinyasr-voice")
+      append(" • ")
+      link(donate, "https://ko-fi.com/gggentii")
+    },
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textAlign = TextAlign.Center,
+    modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp))
+}
 
 @Composable
 private fun Header(text: String) {

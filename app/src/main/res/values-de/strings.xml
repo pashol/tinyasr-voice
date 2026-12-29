@@ -24,4 +24,5 @@
   <string name="settings">Sprachen</string>
   <string name="live">Live Transcribe</string>
   <string name="live_text">Text schon beim Sprechen anzeigen</string>
+  <string name="donate">Spenden</string>
 </resources>

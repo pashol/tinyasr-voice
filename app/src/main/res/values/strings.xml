@@ -24,4 +24,5 @@
   <string name="settings">Languages</string>
   <string name="live">Live Transcribe</string>
   <string name="live_text">Show the text while you speak</string>
+  <string name="donate">Donate</string>
 </resources>

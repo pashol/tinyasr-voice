@@ -1,5 +1,7 @@
 # TinyASR Voice
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/gggentii)
+
 Offline voice typing for Android, and nothing else. It is an input method with the
 `voice` subtype, so keyboards with a microphone key (for example
 [Unexpected Keyboard](https://github.com/Julow/Unexpected-Keyboard)) can switch to it.
@@ -19,6 +21,11 @@ Recognition runs on the phone using [TinyASR](https://github.com/dkaraush/tinyas
 - Automatic language detection between your languages, or pick one
 - Material 3 Expressive, with a bubble that moves with your voice
 - No accounts, no analytics; the network is used only to download models
+
+## Install
+
+Download the APK from the
+[latest release](https://github.com/pashol/tinyasr-voice/releases/latest).
 
 ## Requirements
 
@@ -43,7 +50,8 @@ Android target:
     ./gradlew assembleRelease
 
 The first build fetches the pinned engine sources into `third_party/`. The release
-build is signed with your local debug key.
+build is signed with your local debug key unless `TINYASR_KEYSTORE` and
+`TINYASR_PASSWORD` are set in `~/.gradle/gradle.properties` (key alias `tinyasr`).
 
 ## Models
 
