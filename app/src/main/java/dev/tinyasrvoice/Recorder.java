@@ -10,8 +10,8 @@ import java.util.List;
     out in segments, so that there is no limit on their length. */
 final class Recorder
 {
-  /** Loudness (RMS) of the latest samples, on the recording thread. */
-  interface Level { void at(float rms); }
+  /** The latest samples and their loudness (RMS), on the recording thread. */
+  interface Chunk { void at(float[] pcm, float rms); }
   /** A finished segment, on the recording thread. */
   interface Segment { void done(float[] pcm); }
 
@@ -30,7 +30,7 @@ final class Recorder
 
   /** Requires the RECORD_AUDIO permission. */
   @SuppressWarnings("MissingPermission")
-  Recorder(Level level, Segment segment)
+  Recorder(Chunk listener, Segment segment)
   {
     int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
         AudioFormat.ENCODING_PCM_FLOAT);
@@ -58,7 +58,7 @@ final class Recorder
         for (float v : chunk)
           sum += v * v;
         float rms = (float)Math.sqrt(sum / n);
-        level.at(rms);
+        listener.at(chunk, rms);
         if (_length >= CUT_ALWAYS || (_length >= CUT_AT_PAUSE && rms < QUIET))
           segment.done(take());
       }

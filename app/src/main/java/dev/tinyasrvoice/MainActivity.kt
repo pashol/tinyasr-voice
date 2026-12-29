@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -111,6 +112,13 @@ private fun Screen() {
             ) { Text(stringResource(R.string.enable_ime)) }
           }
         }
+      }
+      item(key = "live") {
+        ListItem(
+          headlineContent = { Text(stringResource(R.string.live)) },
+          supportingContent = { Text(stringResource(R.string.live_text)) },
+          trailingContent = { Switch(Store.live, { Store.changeLive(it) }) },
+          modifier = Modifier.clip(MaterialTheme.shapes.large))
       }
       if (mine.isNotEmpty()) item(key = "mine") { Header(stringResource(R.string.my_languages)) }
       items(mine, key = { it }) { code ->

@@ -22,4 +22,6 @@
   <string name="open_setup">Tap to set up</string>
   <string name="back">Back to keyboard</string>
   <string name="settings">Languages</string>
+  <string name="live">Live Transcribe</string>
+  <string name="live_text">Show the text while you speak</string>
 </resources>

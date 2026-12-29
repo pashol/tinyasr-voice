@@ -22,4 +22,6 @@
   <string name="open_setup">Tippen zum Einrichten</string>
   <string name="back">Zurück zur Tastatur</string>
   <string name="settings">Sprachen</string>
+  <string name="live">Live Transcribe</string>
+  <string name="live_text">Text schon beim Sprechen anzeigen</string>
 </resources>

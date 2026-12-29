@@ -60,6 +60,20 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
   }
   private var dictation = Dictation()
 
+  /** The part of the current segment already heard, for the live text. Only
+      used on the worker thread. */
+  private class Live {
+    val waiting = mutableListOf<FloatArray>()
+    var samples = 0
+    var started = false
+    var failed = false
+    fun reset() { waiting.clear(); samples = 0; started = false }
+  }
+  /** A preliminary text is in the editor. */
+  private var composing = false
+  /** Separates the dictation from the text before it. */
+  private var prefix = ""
+
   private var phase by mutableStateOf(Phase.Idle)
   private var level by mutableFloatStateOf(0f)
   private var message by mutableStateOf<String?>(null)
@@ -128,11 +142,22 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     val target = Dictation()
     dictation = target
     val languages = candidates()
+    val live = if (Store.live) Live() else null
+    val before = currentInputConnection?.getTextBeforeCursor(1, 0)
+    prefix = if (!before.isNullOrEmpty() && !before.last().isWhitespace()) " " else ""
     try {
       recorder = Recorder(
         // Speech RMS is small, the square root makes quiet voices visible.
-        { rms -> main.post { if (current == generation) level = sqrt(rms * 6f).coerceAtMost(1f) } },
-        { segment -> recognize(current, segment, languages, target) })
+        { chunk, rms ->
+          main.post { if (current == generation) level = sqrt(rms * 6f).coerceAtMost(1f) }
+          if (live != null) listen(current, chunk, languages, target, live)
+        },
+        { segment ->
+          // Ends the live session first, the accurate pass may change models.
+          if (live != null) worker.execute { transcriber.endLive(); live.reset() }
+          recognize(current, segment, languages, target)
+          if (live != null) worker.execute { preview(current, target.text.toString()) }
+        })
       phase = Phase.Listening
     } catch (e: RuntimeException) {
       phase = Phase.Idle
@@ -153,6 +178,53 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 
+  /** Feeds the live session, which needs to know the language first. */
+  private fun listen(current: Int, chunk: FloatArray, languages: List<String>, target: Dictation,
+                     live: Live) {
+    worker.execute {
+      if (current != generation || live.failed) return@execute
+      try {
+        var pcm = chunk
+        if (!live.started) {
+          live.waiting += chunk
+          live.samples += chunk.size
+          // Detecting the language takes a few seconds of speech.
+          if (languages.size > 1 &&
+              (live.samples < Recorder.RATE * 2 || live.samples % Recorder.RATE >= chunk.size))
+            return@execute
+          pcm = FloatArray(live.samples)
+          var at = 0
+          for (c in live.waiting) { c.copyInto(pcm, at); at += c.size }
+          val code = transcriber.detect(pcm, languages) ?: return@execute
+          transcriber.startLive(code)
+          live.started = true
+          live.waiting.clear()
+        }
+        val heard = transcriber.pushLive(pcm) ?: return@execute
+        preview(current, join(target.text.toString(), heard))
+      } catch (e: Exception) {
+        // The accurate pass still runs, only the preview is lost.
+        live.failed = true
+      }
+    }
+  }
+
+  private fun preview(current: Int, text: String) {
+    main.post {
+      if (current != generation || text.isEmpty()) return@post
+      composing = true
+      currentInputConnection?.setComposingText(prefix + text, 1)
+    }
+  }
+
+  // No space between Chinese or Japanese characters.
+  private fun join(first: String, second: String) = when {
+    first.isEmpty() -> second
+    second.isEmpty() -> first
+    isCjk(first.last()) && isCjk(second.first()) -> first + second
+    else -> "$first $second"
+  }
+
   /** Queues a piece of audio, segments are recognized in order. */
   private fun recognize(current: Int, pcm: FloatArray, languages: List<String>, target: Dictation) {
     worker.execute {
@@ -160,10 +232,9 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
       try {
         val part = transcriber.run(pcm, languages)
         if (part.isEmpty()) return@execute
-        // No space between Chinese or Japanese characters.
-        if (target.text.isNotEmpty() && !(isCjk(target.text.last()) && isCjk(part.first())))
-          target.text.append(' ')
-        target.text.append(part)
+        val text = join(target.text.toString(), part)
+        target.text.clear()
+        target.text.append(text)
       } catch (e: Exception) {
         target.error = e.message
       }
@@ -178,6 +249,7 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     phase = Phase.Transcribing
     val current = generation
     val target = dictation
+    worker.execute { transcriber.endLive() }
     recognize(current, pcm, candidates(), target)
     worker.execute {
       val text = target.text.toString()
@@ -198,17 +270,25 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     if (current != generation) return
     phase = Phase.Idle
     if (result.isEmpty()) {
+      discardPreview()
       message = getString(R.string.nothing_heard)
       return
     }
     val connection = currentInputConnection ?: return
-    val before = connection.getTextBeforeCursor(1, 0)
-    val space = !before.isNullOrEmpty() && !before.last().isWhitespace()
-    connection.commitText(if (space) " $result" else result, 1)
+    // Replaces the preliminary text.
+    connection.commitText(prefix + result, 1)
+    composing = false
     goBack()
   }
 
+  private fun discardPreview() {
+    if (composing) currentInputConnection?.commitText("", 1)
+    composing = false
+  }
+
   private fun cancel() {
+    // Text already shown stays in the editor unless discarded.
+    composing = false
     generation++
     phase = Phase.Idle
     recorder?.stop()
@@ -279,7 +359,7 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
           style = MaterialTheme.typography.titleMedium,
           textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-          FilledTonalIconButton(onClick = { cancel(); goBack() }, shapes = IconButtonDefaults.shapes()) {
+          FilledTonalIconButton(onClick = { discardPreview(); cancel(); goBack() }, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(R.drawable.ic_keyboard), stringResource(R.string.back))
           }
           IconButton(onClick = { openSettings() }, shapes = IconButtonDefaults.shapes()) {

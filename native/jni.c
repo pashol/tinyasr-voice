@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "tinyasr.h"
 #include "tinylid.h"
 
@@ -64,6 +65,45 @@ FN(jstring, detect)(JNIEnv *env, jclass c, jlong lid, jfloatArray pcm, jstring c
   (*env)->ReleaseStringUTFChars(env, candidates, cand);
   (*env)->ReleaseFloatArrayElements(env, pcm, s, JNI_ABORT);
   return r == 1 ? (*env)->NewStringUTF(env, lang) : NULL;
+}
+
+static double monotonic(void)
+{
+  struct timespec t;
+  clock_gettime(CLOCK_MONOTONIC, &t);
+  return t.tv_sec + t.tv_nsec / 1e9;
+}
+
+/* Live recognition. The session must be freed before its models. */
+FN(jlong, sessionNew)(JNIEnv *env, jclass c, jlong m, jstring lang)
+{
+  char err[512] = "";
+  const char *l = (*env)->GetStringUTFChars(env, lang, NULL);
+  tinyasr_session *s = tinyasr_session_new((tinyasr_models *)(intptr_t)m, l,
+      monotonic, 0, 0, err, sizeof err);
+  (*env)->ReleaseStringUTFChars(env, lang, l);
+  if (s == NULL)
+    fail(env, err);
+  return (jlong)(intptr_t)s;
+}
+
+/* Returns the JSON array of events as UTF-8 bytes. */
+FN(jbyteArray, sessionPush)(JNIEnv *env, jclass c, jlong session, jfloatArray pcm)
+{
+  jsize n = (*env)->GetArrayLength(env, pcm);
+  jfloat *s = (*env)->GetFloatArrayElements(env, pcm, NULL);
+  const char *events = tinyasr_session_push((tinyasr_session *)(intptr_t)session, s, n);
+  (*env)->ReleaseFloatArrayElements(env, pcm, s, JNI_ABORT);
+  jsize len = events == NULL ? 0 : strlen(events);
+  jbyteArray out = (*env)->NewByteArray(env, len);
+  if (out != NULL && len > 0)
+    (*env)->SetByteArrayRegion(env, out, 0, len, (const jbyte *)events);
+  return out;
+}
+
+FN(void, sessionFree)(JNIEnv *env, jclass c, jlong session)
+{
+  tinyasr_session_free((tinyasr_session *)(intptr_t)session);
 }
 
 /* Appends one JSON array of pieces, returned as UTF-8 bytes joined by '\n'. */

@@ -21,6 +21,15 @@ object Store {
   var enabled by mutableStateOf(emptySet<String>())
     private set
 
+  /** Show text while speaking. */
+  var live by mutableStateOf(false)
+    private set
+
+  fun changeLive(on: Boolean) {
+    live = on
+    prefs().edit().putBoolean("live", on).apply()
+  }
+
   /** Percentage of the languages being downloaded. */
   val progress = mutableStateMapOf<String, Int>()
 
@@ -31,6 +40,7 @@ object Store {
   fun init(ctx: Context) {
     if (::app.isInitialized) return
     app = ctx.applicationContext
+    live = prefs().getBoolean("live", false)
     enabled = prefs().getStringSet(ENABLED, null)?.toSet()
       // Version 0.1 only knew German and English.
       ?: listOf("de", "en").filter { pack(it) != null }.toSet()
