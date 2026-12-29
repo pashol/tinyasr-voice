@@ -5,6 +5,11 @@ Offline voice typing for Android, and nothing else. It is an input method with t
 [Unexpected Keyboard](https://github.com/Julow/Unexpected-Keyboard)) can switch to it.
 Recognition runs on the phone using [TinyASR](https://github.com/dkaraush/tinyasr).
 
+<p>
+  <img src="screenshots/languages.png" width="300" alt="Language list with downloaded languages and search">
+  <img src="screenshots/dictation.png" width="300" alt="Voice input panel listening, with language selection">
+</p>
+
 ## Features
 
 - Dictate into any text field, then return to your keyboard automatically

@@ -80,8 +80,9 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     cancel()
     worker.execute { transcriber.close() }
     worker.shutdown()
-    registry.currentState = Lifecycle.State.DESTROYED
+    // Finishes the input view, which still changes the lifecycle state.
     super.onDestroy()
+    registry.currentState = Lifecycle.State.DESTROYED
   }
 
   override fun onCreateInputView(): View {
