@@ -1,0 +1,25 @@
+<resources>
+  <string name="app_name">TinyASR Voice</string>
+  <string name="subtitle">Diktieren ohne Internet</string>
+  <string name="setup">Einrichtung abschliessen</string>
+  <string name="allow_mic">Mikrofon erlauben</string>
+  <string name="enable_ime">Spracheingabe aktivieren</string>
+  <string name="my_languages">Meine Sprachen</string>
+  <string name="add_languages">Sprachen hinzufügen</string>
+  <string name="search">Suchen</string>
+  <string name="size">%1$s · %2$d MB</string>
+  <string name="no_download">%1$s · schon geladen</string>
+  <string name="download">Herunterladen</string>
+  <string name="remove">Entfernen</string>
+  <string name="remove_title">%1$s entfernen?</string>
+  <string name="remove_text">Dateien, die keine andere Sprache braucht, werden gelöscht.</string>
+  <string name="download_failed">Download fehlgeschlagen: %1$s</string>
+  <string name="auto">Auto</string>
+  <string name="listening">Ich höre zu – tippen zum Einfügen</string>
+  <string name="transcribing">Wird erkannt …</string>
+  <string name="tap_to_speak">Tippen zum Sprechen</string>
+  <string name="nothing_heard">Nichts gehört – nochmals tippen</string>
+  <string name="open_setup">Tippen zum Einrichten</string>
+  <string name="back">Zurück zur Tastatur</string>
+  <string name="settings">Sprachen</string>
+</resources>

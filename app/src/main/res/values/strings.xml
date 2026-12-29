@@ -1,0 +1,25 @@
+<resources>
+  <string name="app_name">TinyASR Voice</string>
+  <string name="subtitle">Offline voice typing</string>
+  <string name="setup">Finish setup</string>
+  <string name="allow_mic">Allow microphone</string>
+  <string name="enable_ime">Enable voice input</string>
+  <string name="my_languages">My languages</string>
+  <string name="add_languages">Add languages</string>
+  <string name="search">Search</string>
+  <string name="size">%1$s · %2$d MB</string>
+  <string name="no_download">%1$s · already downloaded</string>
+  <string name="download">Download</string>
+  <string name="remove">Remove</string>
+  <string name="remove_title">Remove %1$s?</string>
+  <string name="remove_text">Files that no other language needs are deleted.</string>
+  <string name="download_failed">Download failed: %1$s</string>
+  <string name="auto">Auto</string>
+  <string name="listening">Listening – tap to insert</string>
+  <string name="transcribing">Transcribing …</string>
+  <string name="tap_to_speak">Tap to speak</string>
+  <string name="nothing_heard">Nothing heard – tap to retry</string>
+  <string name="open_setup">Tap to set up</string>
+  <string name="back">Back to keyboard</string>
+  <string name="settings">Languages</string>
+</resources>

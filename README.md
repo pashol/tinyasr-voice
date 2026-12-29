@@ -1,0 +1,51 @@
+# TinyASR Voice
+
+Offline voice typing for Android, and nothing else. It is an input method with the
+`voice` subtype, so keyboards with a microphone key (for example
+[Unexpected Keyboard](https://github.com/Julow/Unexpected-Keyboard)) can switch to it.
+Recognition runs on the phone using [TinyASR](https://github.com/dkaraush/tinyasr).
+
+## Features
+
+- Dictate into any text field, then return to your keyboard automatically
+- Download only the languages you need, add or remove them at any time
+- Automatic language detection between your languages, or pick one
+- Material 3 Expressive, with a bubble that moves with your voice
+- No accounts, no analytics; the network is used only to download models
+
+## Requirements
+
+Android 8.0 or newer on a 64-bit ARM phone.
+
+## Usage
+
+1. Open the app, allow the microphone and enable the input method.
+2. Add at least one language. Models are about 30–40 MB each and some cover
+   several languages.
+3. Switch to "TinyASR Voice" from your keyboard, speak, and tap the bubble.
+
+The text appears after you stop. A recording is limited to two minutes.
+
+## Building
+
+Needs JDK 17, the Android SDK (platform 37.2, NDK 28.2.13676358) and Rust with the
+Android target:
+
+    rustup target add aarch64-linux-android
+    ./gradlew assembleRelease
+
+The first build fetches the pinned engine sources into `third_party/`. The release
+build is signed with your local debug key.
+
+## Models
+
+Models are downloaded from
+[TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) at a
+pinned revision and verified by SHA-256. The model card lists accuracy per language.
+Quality differs a lot between languages, and Swiss German is not included.
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). The engine and the models are also
+Apache 2.0; voice activity detection uses [Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
+This is an independent project, not affiliated with Telegram.
