@@ -12,6 +12,7 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.zip.GZIPInputStream;
+import java.util.zip.ZipInputStream;
 
 /** Downloads one file, verifies it and stores it decompressed. */
 final class Downloader
@@ -22,13 +23,13 @@ final class Downloader
       throws IOException, NoSuchAlgorithmException
   {
     File target = f.path(ctx);
-    File packed = new File(target.getPath() + ".gz.part");
+    File packed = new File(target.getPath() + ".packed.part");
     File unpacked = new File(target.getPath() + ".part");
     try
     {
       MessageDigest sha = MessageDigest.getInstance("SHA-256");
       HttpURLConnection con =
-        (HttpURLConnection)new URL(Catalog.BASE_URL + f.getName()).openConnection();
+        (HttpURLConnection)new URL(f.getUrl()).openConnection();
       con.setConnectTimeout(15000);
       con.setReadTimeout(30000);
       if (con.getResponseCode() != 200)
@@ -55,7 +56,7 @@ final class Downloader
         hex.append(String.format("%02x", b & 0xff));
       if (!hex.toString().equals(f.getSha256()))
         throw new IOException("checksum mismatch");
-      try (InputStream in = new GZIPInputStream(new FileInputStream(packed));
+      try (InputStream in = unpack(f, new FileInputStream(packed));
            OutputStream out = new FileOutputStream(unpacked))
       {
         byte[] buf = new byte[1 << 16];
@@ -70,5 +71,15 @@ final class Downloader
       packed.delete();
       unpacked.delete();
     }
+  }
+
+  private static InputStream unpack(Download f, InputStream in) throws IOException
+  {
+    if (!f.getName().endsWith(".zip"))
+      return new GZIPInputStream(in);
+    ZipInputStream zip = new ZipInputStream(in);
+    if (zip.getNextEntry() == null)
+      throw new IOException("empty archive");
+    return zip;
   }
 }

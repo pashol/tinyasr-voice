@@ -18,6 +18,7 @@ Recognition runs on the phone using [TinyASR](https://github.com/dkaraush/tinyas
 - Live Transcribe (optional): see the text while you speak; a more accurate pass
   replaces it when you stop
 - Download only the languages you need, add or remove them at any time
+- Choice of model: TinyASR, or the larger Kirinki Global for 12 languages (experimental)
 - Automatic language detection between your languages, or pick one
 - Material 3 Expressive, with a bubble that moves with your voice
 - No accounts, no analytics; the network is used only to download models
@@ -60,8 +61,14 @@ Models are downloaded from
 pinned revision and verified by SHA-256. The model card lists accuracy per language.
 Quality differs a lot between languages, and Swiss German is not included.
 
+Optionally, [Kirinki Global](https://huggingface.co/FeanorLabs/Kirinki-Global) (133 MB)
+recognizes English, Spanish, French, German, Italian, Portuguese, Polish, Chinese
+(simplified), Japanese, Korean, Arabic and Vietnamese, and leaves out filler words.
+Live Transcribe and all other languages keep using TinyASR.
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE). The engine and the models are also
-Apache 2.0; voice activity detection uses [Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
+Apache 2.0, as are Kirinki by Feanor Labs and the Cohere Transcribe model it is
+derived from; voice activity detection uses [Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
 This is an independent project, not affiliated with Telegram.

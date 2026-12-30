@@ -8,6 +8,8 @@ class Transcriber(private val ctx: android.content.Context) {
   private var asr = 0L
   private var loaded: Pack? = null
 
+  private var kirinki = 0L
+
   private var live = 0L
   private var liveCode = ""
   private val committed = mutableListOf<String>()
@@ -15,6 +17,11 @@ class Transcriber(private val ctx: android.content.Context) {
   /** The language spoken in [pcm] among [candidates], null without speech. */
   fun detect(pcm: FloatArray, candidates: List<String>): String? {
     if (candidates.size == 1) return candidates[0]
+    return identify(pcm, candidates)
+  }
+
+  /** Like [detect], but also notices silence if there is only one candidate. */
+  private fun identify(pcm: FloatArray, candidates: List<String>): String? {
     if (lid == 0L)
       lid = Engine.loadLid(Catalog.LID.path(ctx).readBytes(), Catalog.VAD.path(ctx).readBytes())
     val lang = Engine.detect(lid, pcm, candidates.joinToString(",")) ?: return null
@@ -35,7 +42,17 @@ class Transcriber(private val ctx: android.content.Context) {
 
   /** Accurate recognition of a whole recording. Returns "" if nothing was said. */
   fun run(pcm: FloatArray, candidates: List<String>): String {
-    val code = detect(pcm, candidates) ?: return ""
+    // Kirinki makes up words when there is no speech.
+    val checked = Store.kirinki && candidates.any { it in Catalog.KIRINKI_CODES }
+    val code = (if (checked) identify(pcm, candidates) else detect(pcm, candidates)) ?: return ""
+    val known = if (Store.kirinki) Catalog.KIRINKI_CODES[code] else null
+    if (known != null) {
+      // The live text still comes from TinyASR.
+      if (!Store.live) freeAsr()
+      if (kirinki == 0L) kirinki = Kirinki.load(Catalog.KIRINKI.path(ctx).path)
+      return String(Kirinki.transcribe(kirinki, pcm, known), Charsets.UTF_8).trim()
+    }
+    freeKirinki()
     load(code)
     val words = String(Engine.transcribe(asr, pcm, code), Charsets.UTF_8)
       .lineSequence().filter { it.isNotEmpty() }
@@ -87,8 +104,14 @@ class Transcriber(private val ctx: android.content.Context) {
     loaded = null
   }
 
+  private fun freeKirinki() {
+    if (kirinki != 0L) Kirinki.free(kirinki)
+    kirinki = 0
+  }
+
   fun close() {
     freeAsr()
+    freeKirinki()
     if (lid != 0L) Engine.freeLid(lid)
     lid = 0
   }

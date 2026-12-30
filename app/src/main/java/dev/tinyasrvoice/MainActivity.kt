@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,6 +27,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -71,7 +73,7 @@ private fun Screen() {
   }
   // Keep the screen on while downloading.
   val view = androidx.compose.ui.platform.LocalView.current
-  SideEffect { view.keepScreenOn = Store.progress.isNotEmpty() }
+  SideEffect { view.keepScreenOn = Store.progress.isNotEmpty() || Store.kirinkiProgress != null }
 
   val names = remember { Catalog.LANGUAGES.associateWith { languageName(it) } }
   val mine = Store.enabled.sortedBy { names[it] }
@@ -125,6 +127,17 @@ private fun Screen() {
           supportingContent = { Text(stringResource(R.string.live_text)) },
           trailingContent = { Switch(Store.live, { Store.changeLive(it) }) },
           modifier = Modifier.clip(MaterialTheme.shapes.large))
+      }
+      item(key = "model") {
+        Header(stringResource(R.string.model))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          ModelRow("TinyASR", stringResource(R.string.tinyasr_text), !Store.kirinki,
+            { Store.changeKirinki(false) })
+          ModelRow("Kirinki Global", stringResource(R.string.kirinki_text,
+              (Catalog.KIRINKI.size + 500_000) / 1_000_000),
+            Store.kirinki, { Store.changeKirinki(true) }, Store.kirinkiProgress,
+            if (Store.kirinkiInstalled) ({ Store.removeKirinki() }) else null)
+        }
       }
       if (mine.isNotEmpty()) item(key = "mine") { Header(stringResource(R.string.my_languages)) }
       items(mine, key = { it }) { code ->
@@ -199,6 +212,33 @@ private fun Header(text: String) {
     style = MaterialTheme.typography.titleMedium,
     color = MaterialTheme.colorScheme.primary,
     modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp))
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ModelRow(name: String, info: String, selected: Boolean, select: () -> Unit,
+                     percent: Int? = null, remove: (() -> Unit)? = null) {
+  ListItem(
+    headlineContent = { Text(name) },
+    supportingContent = {
+      Column {
+        Text(info)
+        if (percent != null)
+          LinearWavyProgressIndicator(
+            progress = { percent / 100f },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+      }
+    },
+    leadingContent = { RadioButton(selected, onClick = null) },
+    trailingContent = {
+      if (percent != null) Text("$percent %")
+      else if (remove != null)
+        IconButton(onClick = remove, shapes = IconButtonDefaults.shapes()) {
+          Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.remove))
+        }
+    },
+    modifier = Modifier.clip(MaterialTheme.shapes.large)
+      .selectable(selected, role = Role.RadioButton, onClick = select))
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

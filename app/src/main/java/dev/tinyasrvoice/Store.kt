@@ -30,6 +30,38 @@ object Store {
     prefs().edit().putBoolean("live", on).apply()
   }
 
+  /** Use Kirinki for the languages it knows, the packs for all others. */
+  var kirinki by mutableStateOf(false)
+    private set
+  var kirinkiInstalled by mutableStateOf(false)
+    private set
+  /** Percentage while Kirinki is being downloaded. */
+  var kirinkiProgress by mutableStateOf<Int?>(null)
+    private set
+
+  /** Switches the model, after downloading it if necessary. */
+  fun changeKirinki(on: Boolean) {
+    if (!on || kirinkiInstalled) {
+      kirinki = on
+      prefs().edit().putBoolean("kirinki", on).apply()
+      return
+    }
+    if (kirinkiProgress != null) return
+    error = null
+    kirinkiProgress = 0
+    download({ listOf(Catalog.VAD, Catalog.LID, Catalog.KIRINKI) }, { kirinkiProgress = it }) {
+      kirinkiProgress = null
+      kirinkiInstalled = Catalog.KIRINKI.installed(app)
+      if (it == null) changeKirinki(true) else error = it
+    }
+  }
+
+  fun removeKirinki() {
+    changeKirinki(false)
+    kirinkiInstalled = false
+    worker.execute { Catalog.KIRINKI.path(app).delete() }
+  }
+
   /** Percentage of the languages being downloaded. */
   val progress = mutableStateMapOf<String, Int>()
 
@@ -41,6 +73,8 @@ object Store {
     if (::app.isInitialized) return
     app = ctx.applicationContext
     live = prefs().getBoolean("live", false)
+    kirinkiInstalled = Catalog.KIRINKI.installed(app)
+    kirinki = kirinkiInstalled && prefs().getBoolean("kirinki", false)
     enabled = prefs().getStringSet(ENABLED, null)?.toSet()
       // Version 0.1 only knew German and English.
       ?: listOf("de", "en").filter { pack(it) != null }.toSet()
@@ -58,27 +92,35 @@ object Store {
     if (code in enabled || code in progress) return
     error = null
     progress[code] = 0
+    download(
+      { listOf(Catalog.VAD, Catalog.LID, pack(code) ?: Catalog.packsFor(code).first()) },
+      { if (code in progress) progress[code] = it }
+    ) {
+      progress.remove(code)
+      if (it == null) save(enabled + code) else error = it
+    }
+  }
+
+  /** Fetches the missing ones of [wanted], which is called on the worker thread.
+      [report] and [done], with the error if any, are called on the main thread. */
+  private fun download(wanted: () -> List<Download>, report: (Int) -> Unit, done: (String?) -> Unit) {
     worker.execute {
       var failure: String? = null
       try {
-        val pack = pack(code) ?: Catalog.packsFor(code).first()
-        val files = listOf(Catalog.VAD, Catalog.LID, pack).filter { !it.installed(app) }
+        val files = wanted().filter { !it.installed(app) }
         val total = files.sumOf { it.size }.coerceAtLeast(1)
-        var done = 0L
+        var fetched = 0L
         for (f in files) {
           Downloader.fetch(app, f) { percent ->
-            val overall = ((done + f.size * percent / 100) * 100 / total).toInt()
-            main.post { if (code in progress) progress[code] = overall }
+            val overall = ((fetched + f.size * percent / 100) * 100 / total).toInt()
+            main.post { report(overall) }
           }
-          done += f.size
+          fetched += f.size
         }
       } catch (e: Exception) {
         failure = e.message ?: e.javaClass.simpleName
       }
-      main.post {
-        progress.remove(code)
-        if (failure == null) save(enabled + code) else error = failure
-      }
+      main.post { done(failure) }
     }
   }
 

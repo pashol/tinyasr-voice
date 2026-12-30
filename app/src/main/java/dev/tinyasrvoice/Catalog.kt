@@ -3,10 +3,13 @@ package dev.tinyasrvoice
 import android.content.Context
 import java.io.File
 
-/** A downloadable file, pinned to one revision of the model repository. */
-open class Download(val name: String, val sha256: String, val size: Long) {
+/** A downloadable file (.gz, or .zip with a single entry), pinned to one
+    revision of its model repository. */
+open class Download(val name: String, val sha256: String, val size: Long,
+                    private val base: String = Catalog.BASE_URL) {
+  val url get() = base + name
   /** Where the decompressed file is stored. */
-  fun path(ctx: Context) = File(ctx.filesDir, name.removeSuffix(".gz"))
+  fun path(ctx: Context) = File(ctx.filesDir, name.removeSuffix(".gz").removeSuffix(".zip"))
   fun installed(ctx: Context) = path(ctx).exists()
 }
 
@@ -22,6 +25,15 @@ object Catalog {
 
   val VAD = Download("silero_vad.onnx.gz", "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13", 1936861L)
   val LID = Download("tinylid.bin.gz", "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876", 3877996L)
+
+  /** One larger model for several languages, used instead of the packs if chosen. */
+  val KIRINKI = Download("kirinki-global-v1.zip",
+    "ac0e9efac7337aac28cd6973a9b3bb8741a36a7e578417e9153ed451063d39e9", 133233274L,
+    "https://huggingface.co/FeanorLabs/Kirinki-Global/resolve/89ee3f888432076d31830bc5373405cdd62b317a/portable/")
+
+  /** Kirinki's code for each of our codes it understands. */
+  val KIRINKI_CODES = listOf("en", "es", "fr", "de", "it", "pt", "pl", "ja", "ko", "ar", "vi")
+    .associateWith { it } + ("zh-Hans" to "zh")
 
   val PACKS = listOf(
     Pack("am.tzf.gz", "51a75b6df8bdc1b1d220015c5a9849499dfe63b8e1c59b7e9d4fa5777f6bb827", 36730123L,
