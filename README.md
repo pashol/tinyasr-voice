@@ -18,7 +18,7 @@ Recognition runs on the phone using [TinyASR](https://github.com/dkaraush/tinyas
 - Live Transcribe (optional, TinyASR only): see the text while you speak; a more accurate pass
   replaces it when you stop
 - Download only the languages you need, add or remove them at any time
-- Choice of model: TinyASR, or the larger Kirinki Global for 12 languages (experimental)
+- Choice of model: TinyASR, or the larger Kirinki Global for 12 languages
 - Automatic language detection between your languages, or pick one
 - Material 3 Expressive, with a bubble that moves with your voice
 - No accounts, no analytics; the network is used only to download models
