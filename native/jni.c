@@ -67,6 +67,27 @@ FN(jstring, detect)(JNIEnv *env, jclass c, jlong lid, jfloatArray pcm, jstring c
   return r == 1 ? (*env)->NewStringUTF(env, lang) : NULL;
 }
 
+/* Whether anything was said, without identifying the language. */
+FN(jboolean, hasSpeech)(JNIEnv *env, jclass c, jlong lid, jfloatArray pcm)
+{
+  jsize n = (*env)->GetArrayLength(env, pcm);
+  if (n == 0)
+    return JNI_FALSE;
+  float *speech = malloc(n * sizeof *speech);
+  if (speech == NULL)
+  {
+    fail(env, "out of memory");
+    return JNI_FALSE;
+  }
+  jfloat *s = (*env)->GetFloatArrayElements(env, pcm, NULL);
+  int64_t found = tinylid_speech((const TinylidModel *)(intptr_t)lid, s, n, speech);
+  (*env)->ReleaseFloatArrayElements(env, pcm, s, JNI_ABORT);
+  free(speech);
+  if (found < 0)
+    fail(env, "cannot detect speech");
+  return found > 0;
+}
+
 static double monotonic(void)
 {
   struct timespec t;

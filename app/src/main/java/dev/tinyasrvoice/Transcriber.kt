@@ -17,18 +17,17 @@ class Transcriber(private val ctx: android.content.Context) {
   /** The language spoken in [pcm] among [candidates], null without speech. */
   fun detect(pcm: FloatArray, candidates: List<String>): String? {
     if (candidates.size == 1) return candidates[0]
-    return identify(pcm, candidates)
-  }
-
-  /** Like [detect], but also notices silence if there is only one candidate. */
-  private fun identify(pcm: FloatArray, candidates: List<String>): String? {
-    if (lid == 0L)
-      lid = Engine.loadLid(Catalog.LID.path(ctx).readBytes(), Catalog.VAD.path(ctx).readBytes())
+    loadLid()
     val lang = Engine.detect(lid, pcm, candidates.joinToString(",")) ?: return null
     // The detector may answer with the base of a variant ("zh" for "zh-Hans").
     return candidates.firstOrNull { it == lang }
       ?: candidates.firstOrNull { it.startsWith("$lang-") || it.startsWith("${lang}_") }
       ?: lang
+  }
+
+  private fun loadLid() {
+    if (lid == 0L)
+      lid = Engine.loadLid(Catalog.LID.path(ctx).readBytes(), Catalog.VAD.path(ctx).readBytes())
   }
 
   private fun load(code: String) {
@@ -44,8 +43,10 @@ class Transcriber(private val ctx: android.content.Context) {
   fun run(pcm: FloatArray, candidates: List<String>): String {
     if (Store.kirinki) {
       // It makes up words when there is no speech.
-      val code = Catalog.KIRINKI_CODES[identify(pcm, candidates) ?: return ""]
-        ?: error("Kirinki does not know the language")
+      loadLid()
+      if (!Engine.hasSpeech(lid, pcm)) return ""
+      // It recognizes the language itself unless one was picked.
+      val code = candidates.singleOrNull()?.let { Catalog.KIRINKI_CODES[it] } ?: ""
       freeAsr()
       if (kirinki == 0L) kirinki = Kirinki.load(Catalog.KIRINKI.path(ctx).path)
       return String(Kirinki.transcribe(kirinki, pcm, code), Charsets.UTF_8).trim()
