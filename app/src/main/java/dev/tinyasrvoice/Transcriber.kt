@@ -42,16 +42,15 @@ class Transcriber(private val ctx: android.content.Context) {
 
   /** Accurate recognition of a whole recording. Returns "" if nothing was said. */
   fun run(pcm: FloatArray, candidates: List<String>): String {
-    // Kirinki makes up words when there is no speech.
-    val checked = Store.kirinki && candidates.any { it in Catalog.KIRINKI_CODES }
-    val code = (if (checked) identify(pcm, candidates) else detect(pcm, candidates)) ?: return ""
-    val known = if (Store.kirinki) Catalog.KIRINKI_CODES[code] else null
-    if (known != null) {
-      // The live text still comes from TinyASR.
-      if (!Store.live) freeAsr()
+    if (Store.kirinki) {
+      // It makes up words when there is no speech.
+      val code = Catalog.KIRINKI_CODES[identify(pcm, candidates) ?: return ""]
+        ?: error("Kirinki does not know the language")
+      freeAsr()
       if (kirinki == 0L) kirinki = Kirinki.load(Catalog.KIRINKI.path(ctx).path)
-      return String(Kirinki.transcribe(kirinki, pcm, known), Charsets.UTF_8).trim()
+      return String(Kirinki.transcribe(kirinki, pcm, code), Charsets.UTF_8).trim()
     }
+    val code = detect(pcm, candidates) ?: return ""
     freeKirinki()
     load(code)
     val words = String(Engine.transcribe(asr, pcm, code), Charsets.UTF_8)

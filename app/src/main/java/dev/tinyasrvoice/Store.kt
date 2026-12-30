@@ -30,7 +30,7 @@ object Store {
     prefs().edit().putBoolean("live", on).apply()
   }
 
-  /** Use Kirinki for the languages it knows, the packs for all others. */
+  /** Use Kirinki instead of the packs. */
   var kirinki by mutableStateOf(false)
     private set
   var kirinkiInstalled by mutableStateOf(false)
@@ -80,7 +80,12 @@ object Store {
       ?: listOf("de", "en").filter { pack(it) != null }.toSet()
   }
 
-  /** The installed recognizer for [code]. */
+  /** The languages the chosen model can recognize now. */
+  val languages: List<String> get() =
+    if (kirinki) Catalog.KIRINKI_CODES.keys.sorted()
+    else enabled.filter { pack(it) != null }.sorted()
+
+  /** The installed pack for [code]. */
   fun pack(code: String): Pack? = Catalog.packsFor(code).firstOrNull { it.installed(app) }
 
   private fun save(codes: Set<String>) {

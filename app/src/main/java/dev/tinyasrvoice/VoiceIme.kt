@@ -113,7 +113,7 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     if (restarting && (phase == Phase.Listening || phase == Phase.Transcribing))
       return
     cancel()
-    selected = prefs().getString("selected", null)?.takeIf { it in Store.enabled }
+    selected = prefs().getString("selected", null)?.takeIf { it in Store.languages }
     start()
   }
 
@@ -123,9 +123,8 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     super.onFinishInputView(finishing)
   }
 
-  /** The languages to recognize, limited to those still installed. */
-  private fun candidates() =
-    (selected?.let { listOf(it) } ?: Store.enabled.sorted()).filter { Store.pack(it) != null }
+  /** The languages to recognize, limited to those still available. */
+  private fun candidates() = Store.languages.filter { selected == null || it == selected }
 
   private fun ready() =
     checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
@@ -142,7 +141,7 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     val target = Dictation()
     dictation = target
     val languages = candidates()
-    val live = if (Store.live) Live() else null
+    val live = if (Store.live && !Store.kirinki) Live() else null
     val before = currentInputConnection?.getTextBeforeCursor(1, 0)
     prefix = if (!before.isNullOrEmpty() && !before.last().isWhitespace()) " " else ""
     try {
@@ -312,7 +311,7 @@ class VoiceIme : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
   @OptIn(ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   private fun Panel() {
-    val languages = Store.enabled.sorted()
+    val languages = Store.languages
     // The screen timing out would end a long dictation.
     val view = LocalView.current
     SideEffect { view.keepScreenOn = phase == Phase.Listening || phase == Phase.Transcribing }

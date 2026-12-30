@@ -121,13 +121,6 @@ private fun Screen() {
           }
         }
       }
-      item(key = "live") {
-        ListItem(
-          headlineContent = { Text(stringResource(R.string.live)) },
-          supportingContent = { Text(stringResource(R.string.live_text)) },
-          trailingContent = { Switch(Store.live, { Store.changeLive(it) }) },
-          modifier = Modifier.clip(MaterialTheme.shapes.large))
-      }
       item(key = "model") {
         Header(stringResource(R.string.model))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -139,23 +132,38 @@ private fun Screen() {
             if (Store.kirinkiInstalled) ({ Store.removeKirinki() }) else null)
         }
       }
-      if (mine.isNotEmpty()) item(key = "mine") { Header(stringResource(R.string.my_languages)) }
-      items(mine, key = { it }) { code ->
-        LanguageRow(code, names.getValue(code), installed = true) { deleting = code }
-      }
-      item(key = "all") {
-        Header(stringResource(R.string.add_languages))
-        OutlinedTextField(
-          value = query,
-          onValueChange = { query = it },
-          placeholder = { Text(stringResource(R.string.search)) },
-          leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
-          singleLine = true,
-          shape = CircleShapeFull,
-          modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
-      }
-      items(others, key = { it }) { code ->
-        LanguageRow(code, names.getValue(code), installed = false) { Store.add(code) }
+      if (Store.kirinki) item(key = "kirinki") {
+        Header(stringResource(R.string.settings))
+        Text(
+          Catalog.KIRINKI_CODES.keys.map { names.getValue(it) }.sorted().joinToString(", "),
+          modifier = Modifier.padding(horizontal = 8.dp))
+      } else {
+        item(key = "live") {
+          Spacer(Modifier.height(12.dp))
+          ListItem(
+            headlineContent = { Text(stringResource(R.string.live)) },
+            supportingContent = { Text(stringResource(R.string.live_text)) },
+            trailingContent = { Switch(Store.live, { Store.changeLive(it) }) },
+            modifier = Modifier.clip(MaterialTheme.shapes.large))
+        }
+        if (mine.isNotEmpty()) item(key = "mine") { Header(stringResource(R.string.my_languages)) }
+        items(mine, key = { it }) { code ->
+          LanguageRow(code, names.getValue(code), installed = true) { deleting = code }
+        }
+        item(key = "all") {
+          Header(stringResource(R.string.add_languages))
+          OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(stringResource(R.string.search)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+            singleLine = true,
+            shape = CircleShapeFull,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+        }
+        items(others, key = { it }) { code ->
+          LanguageRow(code, names.getValue(code), installed = false) { Store.add(code) }
+        }
       }
       item(key = "about") { About() }
     }

@@ -15,7 +15,7 @@ Recognition runs on the phone using [TinyASR](https://github.com/dkaraush/tinyas
 ## Features
 
 - Dictate into any text field, then return to your keyboard automatically
-- Live Transcribe (optional): see the text while you speak; a more accurate pass
+- Live Transcribe (optional, TinyASR only): see the text while you speak; a more accurate pass
   replaces it when you stop
 - Download only the languages you need, add or remove them at any time
 - Choice of model: TinyASR, or the larger Kirinki Global for 12 languages (experimental)
@@ -64,7 +64,7 @@ Quality differs a lot between languages, and Swiss German is not included.
 Optionally, [Kirinki Global](https://huggingface.co/FeanorLabs/Kirinki-Global) (133 MB)
 recognizes English, Spanish, French, German, Italian, Portuguese, Polish, Chinese
 (simplified), Japanese, Korean, Arabic and Vietnamese, and leaves out filler words.
-Live Transcribe and all other languages keep using TinyASR.
+It replaces TinyASR while it is chosen: no language downloads, and no Live Transcribe.
 
 ## License
 

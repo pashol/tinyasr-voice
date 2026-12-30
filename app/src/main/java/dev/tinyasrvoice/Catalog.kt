@@ -26,7 +26,7 @@ object Catalog {
   val VAD = Download("silero_vad.onnx.gz", "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13", 1936861L)
   val LID = Download("tinylid.bin.gz", "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876", 3877996L)
 
-  /** One larger model for several languages, used instead of the packs if chosen. */
+  /** One larger model for several languages, which replaces the packs if chosen. */
   val KIRINKI = Download("kirinki-global-v1.zip",
     "ac0e9efac7337aac28cd6973a9b3bb8741a36a7e578417e9153ed451063d39e9", 133233274L,
     "https://huggingface.co/FeanorLabs/Kirinki-Global/resolve/89ee3f888432076d31830bc5373405cdd62b317a/portable/")

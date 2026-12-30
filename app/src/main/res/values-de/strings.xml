@@ -25,7 +25,7 @@
   <string name="live">Live Transcribe</string>
   <string name="live_text">Text schon beim Sprechen anzeigen</string>
   <string name="model">Modell</string>
-  <string name="tinyasr_text">Klein und schnell, ein Download pro Sprache</string>
-  <string name="kirinki_text">Einmalig %1$d MB für 12 Sprachen. Lässt Füllwörter weg. Andere Sprachen nutzen weiter TinyASR.</string>
+  <string name="tinyasr_text">Viele Sprachen, jede einzeln geladen. Mit Live Transcribe.</string>
+  <string name="kirinki_text">Einmalig %1$d MB für 12 Sprachen. Ohne Live Transcribe.</string>
   <string name="donate">Spenden</string>
 </resources>
